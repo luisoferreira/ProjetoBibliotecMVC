@@ -1,0 +1,181 @@
+@model List<Usuario>
+
+@{
+    ViewData["Title"] = "Listar Usuários";
+    ViewData["BodyClass"] = "pagina-listagem";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/listagem-usuarios.css">
+}
+
+<partial name="_MenuLateral" />
+
+<main class="conteudo-listagem">
+
+    <section class="cabecalho-pagina">
+        <h1>Listar usuários</h1>
+        <p>Visualize, edite ou remova os usuários do sistema</p>
+    </section>
+
+    <section class="card-listagem">
+
+        @if (TempData["Sucesso"] != null)
+        {
+            <div class="mensagem-sucesso">
+                <p>@TempData["Sucesso"]</p>
+            </div>
+        }
+
+        @if (TempData["Erro"] != null)
+        {
+            <div class="mensagem-erro">
+                <p>@TempData["Erro"]</p>
+            </div>
+        }
+
+        <partial name="_FiltrosUsuarios" />
+
+        <!-- CABEÇALHO -->
+        <div class="cabecalho-lista">
+
+            <p>Nome</p>
+            <p>E-mail</p>
+            <p>Curso</p>
+            <p>Tipo</p>
+            <p>Status</p>
+            <p>Ações</p>
+
+        </div>
+
+        <!-- LISTAGEM -->
+        <div class="lista-usuarios">
+
+            @foreach(Usuario usuario in Model)
+            {
+                var tipo = usuario.Administrador != null
+                ? "Administrador"
+                : usuario.Aluno != null
+                 ? "Aluno"
+                 : "Sem perfil";
+
+                 var curso = usuario.Aluno?.IdCursoNavigation?.Nome ?? "Sem curso";
+
+                 // Obtem as iniciais dos dois primeiros nomes do usuários em letras maiúsculas 
+                 //Split(''): divide o nome em partes, utilizando o espaço como separador
+                 // stringSplitOptions.RemoveEmptyEntries: ignora elementos vazios separados por espaços consecutivos   
+                 // take(2): Seleciona os dois primeiros nomes
+                 // Select(n => n[0]): Obtem a primeira letras de cada nome  
+                 var iniciais = string.Concat(
+                    usuario.Nome.Split(' ', StringSplitOptions.
+                    RemoveEmptyEntries)
+                    .Take(2)
+                    .Select(n => n[0])
+                 ).ToUpper();
+
+            <article class="usuario">
+
+                <!-- NOME E FOTO -->
+                <div class="identificacao-usuario">
+
+                        @if (!string.IsNullOrWhiteSpace(usuario.CaminhoFoto))
+                        {
+                            <img class="foto-usuario" src="@Url.Content(usuario.CaminhoFoto)" alt="Foto do usuário" />
+                        }
+                        else
+                        {
+                         
+                    <div class="iniciais-usuario">
+                        @iniciais
+                    </div>
+
+                        }
+
+
+                    <p>@usuario.Nome</p>
+
+                </div>
+
+                <!-- E-MAIL -->
+                <p class="email-usuario">@usuario.Email</p>
+
+                <!-- CURSO -->
+                <p class="curso-usuario">@curso</p>
+
+                <!-- TIPO -->
+                <p class="tipo-usuario" @(tipo == "Administrador" ? "Administrador" : "")>@tipo</p>
+
+                <!-- STATUS -->
+                <div class="area-status">
+
+                        @if(usuario.Excluido == true)
+                        {
+                            <span class="status-usuario inativo">Inativo</span>
+                        }
+                        else
+                        {
+                            <span class="status-usuario ativo">Ativo</span>
+                        }
+
+                </div>
+
+                <!-- AÇÕES -->
+                <div class="acoes-usuario">
+
+                    <a asp-controller="Usuario" asp-action="Editar" class="botao-acao botao-editar" asp-route-id="usuario.IdUsuario">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </a>
+
+                    <form asp-controller="Usuario" asp-action="Excluir" asp-route-id="usuario.IdUsuario" method="post">
+
+                        @* <input type="hidden" name="id" value="usuario.IdUsuario" /> *@
+
+                        <button type="submit" class="botao-acao botao-excluir" 
+                        disabled="@(usuario.Excluido == true)" onclick="return confirm ('Deseja realmente excluir este usuário?')">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </article>
+                
+            }
+
+
+        </div>
+
+        <p id="mensagem-vazia" class="mensagem-vazia">
+            Nenhum usuário encontrado.
+        </p>
+
+        <!-- PAGINAÇÃO -->
+        <div class="paginacao">
+
+            <p id="informacao-paginacao"></p>
+
+            <div class="controles-paginacao">
+
+                <button type="button" id="pagina-anterior">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+
+                <span id="pagina-atual">1</span>
+
+                <button type="button" id="proxima-pagina">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+@section Scripts {
+    <script src="~/js/listagem-usuarios.js"></script>
+    <script src="~/js/filtros-usuarios.js"></script>
+}
